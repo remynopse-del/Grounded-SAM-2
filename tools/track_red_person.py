@@ -28,8 +28,8 @@ def main():
     ap.add_argument("--anchor-frame", type=int, default=10, help="0-based source frame used to initialise tracking")
     ap.add_argument("--box-threshold", type=float, default=0.35)
     ap.add_argument("--text-threshold", type=float, default=0.25)
-    ap.add_argument("--right-half", action="store_true", default=True,
-                    help="For this clip, reject detections whose centre is left of image centre")
+    ap.add_argument("--allow-left-detections", action="store_true",
+                    help="Disable the default right-half filter if the target is elsewhere")
     ap.add_argument("--output", default="red_person_output")
     ap.add_argument("--sam-checkpoint", default="checkpoints/sam2.1_hiera_large.pt")
     ap.add_argument("--sam-config", default="configs/sam2.1/sam2.1_hiera_l.yaml")
@@ -101,7 +101,7 @@ def main():
     candidates = []
     for box, score, label in zip(boxes, scores, labels):
         cx = (float(box[0]) + float(box[2])) / 2
-        if not args.right_half or cx >= width * 0.50:
+        if args.allow_left_detections or cx >= width * 0.50:
             candidates.append((float(score), box, str(label)))
     if not candidates:
         raise SystemExit(
