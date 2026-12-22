@@ -31,14 +31,17 @@ def main():
     ap.add_argument("--allow-left-detections", action="store_true",
                     help="Disable the default right-half filter if the target is elsewhere")
     ap.add_argument("--output", default="red_person_output")
-    ap.add_argument("--sam-checkpoint", default="checkpoints/sam2.1_hiera_large.pt")
-    ap.add_argument("--sam-config", default="configs/sam2.1/sam2.1_hiera_l.yaml")
+    ap.add_argument("--sam-checkpoint", default="checkpoints/sam2.1_hiera_base_plus.pt")
+    ap.add_argument("--sam-config", default="configs/sam2.1/sam2.1_hiera_b+.yaml")
     args = ap.parse_args()
 
     if not torch.cuda.is_available():
         raise SystemExit("CUDA GPU required by this demo. Run in a GPU-enabled Colab runtime.")
-    torch.autocast(device_type="cuda", dtype=torch.bfloat16).__enter__()
-    if torch.cuda.get_device_properties(0).major >= 8:
+    # T4 (compute capability 7.5) does not support BF16; use FP16 there.
+    major, minor = torch.cuda.get_device_capability(0)
+    amp_dtype = torch.bfloat16 if major >= 8 else torch.float16
+    torch.autocast(device_type="cuda", dtype=amp_dtype).__enter__()
+    if major >= 8:
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
 
